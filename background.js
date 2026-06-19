@@ -50,6 +50,14 @@ chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
   }
 
   if (request.action === 'loginRequest') {
+
+    const urls = [
+      "http://localhost:8080/examcontroller",
+      "http://localhost:8080/admission"
+    ];
+    
+    checkURLs(urls);
+
     debugLog('Login request received', {
       userType: request.credentials.userType,
       username: request.credentials.username
@@ -131,3 +139,31 @@ function injectToken(token) {
     return { success: false, error: e.toString() };
   }
 }
+
+
+    
+    
+async function checkURLs(urls) {
+  console.log('Checking URLs concurrently:');
+
+  const results = await Promise.allSettled(
+    urls.map(async (url) => {
+      try {
+        const response = await fetch(url, { method: "HEAD" });
+        return response.ok ? url : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const activeUrl = results.find(r => r.status === "fulfilled" && r.value)?.value;
+  if (activeUrl) {
+    console.log(`Active URL found: ${activeUrl}`);
+    return activeUrl;
+  }
+
+  console.log('No active URL found');
+  return null;
+}
+

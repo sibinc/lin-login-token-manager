@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <title>Login Token Manager</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -13,19 +14,31 @@
     <form id="login-form">
       <div class="form-group">
         <label for="userType">User Type:</label>
-        <input type="text" id="userType" value="STAFF" required>
+        <select id="userType" required>
+          <option value="STAFF">STAFF</option>
+          <option value="STUDENT">STUDENT</option>
+        </select>
       </div>
-      
+
+      <div class="form-group">
+        <label for="saved">Saved logins:</label>
+        <div class="saved-row">
+          <input type="text" id="saved" list="saved-list" placeholder="Search or pick a saved login" autocomplete="off">
+          <datalist id="saved-list"></datalist>
+          <button type="button" id="delete-saved" class="icon-btn hidden" title="Delete saved login">&times;</button>
+        </div>
+      </div>
+
       <div class="form-group">
         <label for="username">Username:</label>
         <input type="text" id="username" placeholder="e.g., erpadmin" required>
       </div>
-      
+
       <div class="form-group">
         <label for="password">Password:</label>
         <input type="password" id="password" required>
       </div>
-      
+
       <button type="submit" id="login-btn">Login</button>
     </form>
     

@@ -5,7 +5,71 @@ document.addEventListener('DOMContentLoaded', function() {
   const debugToggle = document.getElementById('debug-toggle');
   const debugLogs = document.getElementById('debug-logs');
   const clearLogsBtn = document.getElementById('clear-logs');
-  
+  const userTypeEl = document.getElementById('userType');
+  const usernameEl = document.getElementById('username');
+  const passwordEl = document.getElementById('password');
+  const savedEl = document.getElementById('saved');
+  const savedListEl = document.getElementById('saved-list');
+  const deleteSavedBtn = document.getElementById('delete-saved');
+
+  // ── Saved logins + last user type (chrome.storage.local) ──
+  let saved = []; // [{ userType, username, password }]
+  const comboKey = c => `${c.userType}|${c.username}|${c.password}`;
+  const comboLabel = c => `${c.userType}: ${c.username} / ${c.password}`;
+
+  function renderSaved() {
+    savedListEl.innerHTML = '';
+    saved.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = comboLabel(c); // datalist filters/searches on this
+      savedListEl.appendChild(opt);
+    });
+  }
+
+  chrome.storage.local.get({ savedLogins: [], lastUserType: 'STAFF' }, function(data) {
+    saved = data.savedLogins;
+    userTypeEl.value = data.lastUserType || 'STAFF';
+    renderSaved();
+  });
+
+  userTypeEl.addEventListener('change', function() {
+    chrome.storage.local.set({ lastUserType: userTypeEl.value });
+  });
+
+  // Picking/typing a label that matches a saved combo fills the fields
+  savedEl.addEventListener('input', function() {
+    const c = saved.find(x => comboLabel(x) === savedEl.value);
+    deleteSavedBtn.classList.toggle('hidden', !c);
+    if (!c) return;
+    userTypeEl.value = c.userType;
+    usernameEl.value = c.username;
+    passwordEl.value = c.password;
+  });
+
+  deleteSavedBtn.addEventListener('click', function() {
+    const i = saved.findIndex(x => comboLabel(x) === savedEl.value);
+    if (i < 0) return;
+    saved.splice(i, 1);
+    chrome.storage.local.set({ savedLogins: saved }, function() {
+      renderSaved();
+      savedEl.value = '';
+      deleteSavedBtn.classList.add('hidden');
+    });
+  });
+
+  function saveCombo() {
+    const combo = {
+      userType: userTypeEl.value,
+      username: usernameEl.value,
+      password: passwordEl.value
+    };
+    if (!combo.username || !combo.password) return;
+    if (saved.some(c => comboKey(c) === comboKey(combo))) return;
+    saved.push(combo);
+    chrome.storage.local.set({ savedLogins: saved }, renderSaved);
+  }
+
+
   // Initialize debug panel
   if (debugToggle) {
     debugToggle.addEventListener('click', function() {
@@ -53,10 +117,12 @@ document.addEventListener('DOMContentLoaded', function() {
   chrome.tabs.update({ url: 'http://localhost:8080/examcontroller/home?redir=true' });
   // Wait for 1 second before proceeding
   await new Promise(resolve => setTimeout(resolve, 1000));
-    const userType = document.getElementById('userType').value;
-    const username = document.getElementById('username').value;
-    const password = document.getElementById('password').value;
-    
+    const userType = userTypeEl.value;
+    const username = usernameEl.value;
+    const password = passwordEl.value;
+    saveCombo();
+    chrome.storage.local.set({ lastUserType: userType });
+
     // Clear previous status and token display
     statusMessage.textContent = '';
     statusMessage.className = '';
